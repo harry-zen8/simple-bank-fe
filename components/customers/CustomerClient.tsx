@@ -37,6 +37,10 @@ const columns: ColumnDef<Customer>[] = [
     id: "actions",
     cell: ({ row }) => {
       const customer = row.original;
+      // Only render the link if customer.id is valid
+      if (!customer.id || customer.id === undefined || customer.id === null) {
+        return <span className="text-gray-400">N/A</span>;
+      }
       return (
         <Button asChild variant="ghost" size="icon">
           <Link href={`/customers/${customer.id}`}>
@@ -59,7 +63,13 @@ export function CustomerClient() {
       try {
         setLoading(true);
         const response = await getCustomers();
-        setCustomers(response.data);
+        console.log("[CUSTOMER_CLIENT] Raw response data:", response.data);
+        // Filter out any customers with invalid IDs
+        const validCustomers = response.data.filter(customer => 
+          customer && customer.id !== undefined && customer.id !== null && !isNaN(customer.id)
+        );
+        console.log("[CUSTOMER_CLIENT] Valid customers:", validCustomers);
+        setCustomers(validCustomers);
         setError(null);
       } catch (err) {
         console.error("[CUSTOMER_CLIENT]", err);
@@ -73,7 +83,10 @@ export function CustomerClient() {
   }, []);
 
   const onCustomerCreated = (newCustomer: Customer) => {
-    setCustomers((prev) => [...prev, newCustomer]);
+    // Only add the customer if it has a valid ID
+    if (newCustomer && newCustomer.id !== undefined && newCustomer.id !== null && !isNaN(newCustomer.id)) {
+      setCustomers((prev) => [...prev, newCustomer]);
+    }
   };
 
   if (loading) {
